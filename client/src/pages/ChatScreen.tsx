@@ -7,14 +7,14 @@
 import { useState, useRef, useEffect } from "react";
 import { Search, Edit3, MapPin, Clock, Sparkles, X, UserPlus, Users, Loader2 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
-import { mockStoryAvatars } from "@/lib/mockData";
+import { mockStoryAvatars, mockChats, mockFriends, mockGroups } from "@/lib/mockData";
 
 const LUMI_AVATAR = "https://d2xsxph8kpxj0f.cloudfront.net/310519663738049557/mGMa6ET3n7Mss6WgM5gS4R/lumi-avatar-pink-R76fDx55DYPosYNk9JfiV4.webp";
 
 type TabType = "chats" | "friends" | "groups";
 
 interface ChatScreenProps {
-  onOpenChat: () => void;
+  onOpenChat: (chatId?: number | string) => void;
 }
 
 interface ActivityPopup {
@@ -42,9 +42,14 @@ export default function ChatScreen({ onOpenChat }: ChatScreenProps) {
   const friendsQuery = trpc.friends.list.useQuery();
   const groupsQuery = trpc.groups.list.useQuery();
 
-  const conversations = conversationsQuery.data ?? [];
-  const friends = friendsQuery.data ?? [];
-  const groups = groupsQuery.data ?? [];
+  // Always use mockChats for demo — ensures JiaYi demo chat is always visible
+  const conversations = mockChats;
+  const friends = mockFriends;
+  const groups = mockGroups;
+
+  const isUsingMockChats = !conversationsQuery.data || conversationsQuery.data.length === 0;
+  const isUsingMockFriends = !friendsQuery.data || friendsQuery.data.length === 0;
+  const isUsingMockGroups = !groupsQuery.data || groupsQuery.data.length === 0;
 
   const handleAvatarClick = (story: (typeof mockStoryAvatars)[number]) => {
     if (story.hasActivity && story.activity) {
@@ -75,9 +80,9 @@ export default function ChatScreen({ onOpenChat }: ChatScreenProps) {
   }, [activePopup]);
 
   const tabs: { key: TabType; label: string }[] = [
-    { key: "chats", label: "聊天" },
-    { key: "friends", label: "好友" },
-    { key: "groups", label: "群组" },
+    { key: "chats", label: "Chats" },
+    { key: "friends", label: "Friends" },
+    { key: "groups", label: "Groups" },
   ];
 
   return (
@@ -240,40 +245,58 @@ export default function ChatScreen({ onOpenChat }: ChatScreenProps) {
                 <span className="text-sm" style={{ color: "#7C6BA0" }}>Loading chats…</span>
               </div>
             ) : conversations.length > 0 ? (
-              conversations.map((chat) => (
-                <button
-                  key={chat.id}
-                  onClick={onOpenChat}
-                  className="flex items-center gap-3 px-5 py-3 transition-all duration-150 active:bg-[rgba(200,180,255,0.08)]"
-                  style={{ textAlign: "left", borderBottom: "1px solid rgba(200,180,255,0.06)" }}
-                >
-                  <div style={{ position: "relative", flexShrink: 0, width: 50, height: 50 }}>
-                    <div
-                      className="w-full h-full rounded-full flex items-center justify-center"
-                      style={{
-                        background: "linear-gradient(135deg, rgba(210,195,255,0.4), rgba(190,170,240,0.3))",
-                        border: "2px solid white",
-                        boxShadow: "0 1px 4px rgba(109,78,219,0.08)",
-                      }}
-                    >
-                      <span className="text-lg">💬</span>
+              conversations.map((chat) => {
+                // Normalise both backend and mock shapes
+                const chatName = (chat as any).name ?? (chat as any).title ?? `Chat #${chat.id}`;
+                const chatPreview = (chat as any).preview ?? ((chat as any).type === "dm" ? "Direct message" : "Group chat");
+                const chatTime = (chat as any).time ?? "";
+                const chatUnread = (chat as any).unread ?? 0;
+                const chatAvatars: string[] = (chat as any).avatars ?? [];
+                const chatIsGroup = (chat as any).isGroup ?? (chat as any).type === "group";
+                return (
+                  <button
+                    key={chat.id}
+                    onClick={() => onOpenChat(chat.id)}
+                    className="flex items-center gap-3 px-5 py-3.5 transition-all duration-150 active:bg-[rgba(200,180,255,0.06)]"
+                    style={{ textAlign: "left", borderBottom: "1px solid rgba(200,180,255,0.06)" }}
+                  >
+                    {/* Avatar stack */}
+                    <div style={{ position: "relative", flexShrink: 0, width: 50, height: 50 }}>
+                      {chatAvatars.length > 1 ? (
+                        <>
+                          <img src={chatAvatars[0]} alt="" style={{ width: 36, height: 36, borderRadius: "50%", objectFit: "cover", position: "absolute", top: 0, left: 0, border: "2px solid white" }} />
+                          <img src={chatAvatars[1]} alt="" style={{ width: 36, height: 36, borderRadius: "50%", objectFit: "cover", position: "absolute", bottom: 0, right: 0, border: "2px solid white" }} />
+                        </>
+                      ) : chatAvatars.length === 1 ? (
+                        <img src={chatAvatars[0]} alt="" style={{ width: 50, height: 50, borderRadius: "50%", objectFit: "cover", border: "2px solid white", boxShadow: "0 2px 8px rgba(109,78,219,0.1)" }} />
+                      ) : (
+                        <div className="w-full h-full rounded-full flex items-center justify-center" style={{ background: "linear-gradient(135deg, rgba(210,195,255,0.4), rgba(190,170,240,0.3))", border: "2px solid white" }}>
+                          <span className="text-lg">{chatIsGroup ? "👥" : "💬"}</span>
+                        </div>
+                      )}
                     </div>
-                  </div>
 
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <span style={{ fontSize: 14, fontWeight: 700, color: "#2D1B69" }}>
-                        {chat.title || `Chat #${chat.id}`}
-                      </span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between mb-0.5">
+                        <span style={{ fontSize: 14, fontWeight: 700, color: "#2D1B69", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "70%" }}>
+                          {chatName}
+                        </span>
+                        <span style={{ fontSize: 11, color: chatUnread > 0 ? "#6D4EDB" : "#A89CC8", flexShrink: 0 }}>{chatTime}</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <p style={{ fontSize: 13, color: chatUnread > 0 ? "#5A4A8A" : "#8B7AAD", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1, fontWeight: chatUnread > 0 ? 500 : 400 }}>
+                          {chatPreview}
+                        </p>
+                        {chatUnread > 0 && (
+                          <div style={{ width: 20, height: 20, borderRadius: "50%", background: "linear-gradient(135deg, #6D4EDB, #8B6CE8)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, marginLeft: 6 }}>
+                            <span style={{ fontSize: 10, color: "white", fontWeight: 700 }}>{chatUnread}</span>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    <div className="flex items-center justify-between mt-0.5">
-                      <p style={{ fontSize: 13, color: "#8B7AAD", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>
-                        {chat.type === "dm" ? "Direct message" : "Group chat"}
-                      </p>
-                    </div>
-                  </div>
-                </button>
-              ))
+                  </button>
+                );
+              })
             ) : (
               <div className="text-center py-8">
                 <p className="text-2xl mb-2">💬</p>
@@ -301,7 +324,7 @@ export default function ChatScreen({ onOpenChat }: ChatScreenProps) {
               >
                 <UserPlus size={18} color="white" />
               </div>
-              <span style={{ fontSize: 14, fontWeight: 600, color: "#6D4EDB" }}>添加新好友</span>
+              <span style={{ fontSize: 14, fontWeight: 600, color: "#6D4EDB" }}>Add Friend</span>
             </button>
 
             {friendsQuery.isLoading ? (
@@ -312,55 +335,37 @@ export default function ChatScreen({ onOpenChat }: ChatScreenProps) {
             ) : friends.length > 0 ? (
               <>
                 <p style={{ fontSize: 12, fontWeight: 600, color: "#8B7AAD", marginBottom: 8, textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                  好友 · {friends.length}
+                  Friends · {friends.length}
                 </p>
-                {friends.map((friend) => (
-                  <div
-                    key={friend.id}
-                    className="flex items-center gap-3 py-3 transition-all"
-                    style={{ borderBottom: "1px solid rgba(200,180,255,0.08)" }}
-                  >
-                    <div style={{ position: "relative" }}>
-                      <div
-                        className="w-12 h-12 rounded-full flex items-center justify-center"
-                        style={{
-                          background: "linear-gradient(135deg, rgba(210,195,255,0.5), rgba(190,170,240,0.4))",
-                          border: "2px solid white",
-                          boxShadow: "0 2px 8px rgba(109,78,219,0.08)",
-                        }}
-                      >
-                        <span className="text-lg">👤</span>
-                      </div>
-                      <div
-                        style={{
-                          position: "absolute",
-                          bottom: 1,
-                          right: 1,
-                          width: 12,
-                          height: 12,
-                          borderRadius: "50%",
-                          background: "#34D399",
-                          border: "2.5px solid #FBF8F5",
-                          boxShadow: "0 0 6px rgba(52,211,153,0.4)",
-                        }}
-                      />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p style={{ fontSize: 14, fontWeight: 600, color: "#2D1B69" }}>
-                        {friend.name || `User #${friend.id}`}
-                      </p>
-                    </div>
-                    <button
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all active:scale-90"
-                      style={{
-                        background: "rgba(109,78,219,0.08)",
-                        color: "#6D4EDB",
-                      }}
+                {friends.map((friend) => {
+                  const friendAvatar = (friend as any).avatar as string | null;
+                  const friendStatus = (friend as any).status as string | undefined;
+                  const friendBio = (friend as any).bio as string | undefined;
+                  const isOnline = friendStatus === "online";
+                  return (
+                    <div
+                      key={friend.id}
+                      className="flex items-center gap-3 py-3 transition-all"
+                      style={{ borderBottom: "1px solid rgba(200,180,255,0.08)" }}
                     >
-                      聊天
-                    </button>
-                  </div>
-                ))}
+                      <div style={{ position: "relative" }}>
+                        {friendAvatar ? (
+                          <img src={friendAvatar} alt={friend.name ?? ""} style={{ width: 48, height: 48, borderRadius: "50%", objectFit: "cover", border: "2px solid white", boxShadow: "0 2px 8px rgba(109,78,219,0.08)" }} />
+                        ) : (
+                          <div className="w-12 h-12 rounded-full flex items-center justify-center" style={{ background: "linear-gradient(135deg, rgba(210,195,255,0.5), rgba(190,170,240,0.4))", border: "2px solid white" }}>
+                            <span className="text-lg">👤</span>
+                          </div>
+                        )}
+                        <div style={{ position: "absolute", bottom: 1, right: 1, width: 12, height: 12, borderRadius: "50%", background: isOnline ? "#34D399" : "#CBD5E1", border: "2.5px solid #FBF8F5", boxShadow: isOnline ? "0 0 6px rgba(52,211,153,0.4)" : "none" }} />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p style={{ fontSize: 14, fontWeight: 600, color: "#2D1B69" }}>{friend.name || `User #${friend.id}`}</p>
+                        {friendBio && <p style={{ fontSize: 12, color: "#8B7AAD", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{friendBio}</p>}
+                      </div>
+                      <button onClick={() => onOpenChat()} className="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all active:scale-90" style={{ background: "rgba(109,78,219,0.08)", color: "#6D4EDB" }}>Chat</button>
+                    </div>
+                  );
+                })}
               </>
             ) : (
               <div className="text-center py-8">
@@ -389,7 +394,7 @@ export default function ChatScreen({ onOpenChat }: ChatScreenProps) {
               >
                 <Users size={18} color="white" />
               </div>
-              <span style={{ fontSize: 14, fontWeight: 600, color: "#6D4EDB" }}>创建新群组</span>
+              <span style={{ fontSize: 14, fontWeight: 600, color: "#6D4EDB" }}>Create Group</span>
             </button>
 
             {groupsQuery.isLoading ? (
@@ -398,35 +403,56 @@ export default function ChatScreen({ onOpenChat }: ChatScreenProps) {
                 <span className="text-sm" style={{ color: "#7C6BA0" }}>Loading groups…</span>
               </div>
             ) : groups.length > 0 ? (
-              groups.map((group) => (
-                <button
-                  key={group.id}
-                  onClick={onOpenChat}
-                  className="flex items-center gap-3 py-3.5 transition-all duration-150 active:bg-[rgba(200,180,255,0.06)]"
-                  style={{ textAlign: "left", borderBottom: "1px solid rgba(200,180,255,0.08)" }}
-                >
-                  <div
-                    className="w-12 h-12 rounded-full flex items-center justify-center"
-                    style={{
-                      background: "linear-gradient(135deg, rgba(210,195,255,0.5), rgba(190,170,240,0.4))",
-                      border: "2px solid white",
-                    }}
+              groups.map((group) => {
+                const groupAvatars: string[] = (group as any).avatars ?? [];
+                const groupMembers = (group as any).members as number | undefined;
+                const groupLastMsg = (group as any).lastMessage as string | undefined;
+                const groupTime = (group as any).time as string | undefined;
+                const groupUnread = (group as any).unread as number | undefined ?? 0;
+                const groupName = (group as any).name as string ?? `Group #${group.id}`;
+                return (
+                  <button
+                    key={group.id}
+                    onClick={() => onOpenChat(group.id)}
+                    className="flex items-center gap-3 py-3.5 transition-all duration-150 active:bg-[rgba(200,180,255,0.06)]"
+                    style={{ textAlign: "left", borderBottom: "1px solid rgba(200,180,255,0.08)" }}
                   >
-                    <Users size={20} color="#6D4EDB" />
-                  </div>
+                    {/* Avatar stack */}
+                    <div style={{ position: "relative", flexShrink: 0, width: 50, height: 50 }}>
+                      {groupAvatars.length >= 2 ? (
+                        <>
+                          <img src={groupAvatars[0]} alt="" style={{ width: 34, height: 34, borderRadius: "50%", objectFit: "cover", position: "absolute", top: 0, left: 0, border: "2px solid white" }} />
+                          <img src={groupAvatars[1]} alt="" style={{ width: 34, height: 34, borderRadius: "50%", objectFit: "cover", position: "absolute", bottom: 0, right: 0, border: "2px solid white" }} />
+                          {groupAvatars[2] && (
+                            <img src={groupAvatars[2]} alt="" style={{ width: 22, height: 22, borderRadius: "50%", objectFit: "cover", position: "absolute", top: 14, left: 14, border: "2px solid white" }} />
+                          )}
+                        </>
+                      ) : (
+                        <div className="w-full h-full rounded-full flex items-center justify-center" style={{ background: "linear-gradient(135deg, rgba(210,195,255,0.5), rgba(190,170,240,0.4))", border: "2px solid white" }}>
+                          <Users size={20} color="#6D4EDB" />
+                        </div>
+                      )}
+                    </div>
 
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span style={{ fontSize: 14, fontWeight: 700, color: "#2D1B69" }}>{group.name}</span>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center justify-between mb-0.5">
+                        <span style={{ fontSize: 14, fontWeight: 700, color: "#2D1B69" }}>{groupName}</span>
+                        <span style={{ fontSize: 11, color: groupUnread > 0 ? "#6D4EDB" : "#A89CC8", flexShrink: 0 }}>{groupTime}</span>
+                      </div>
+                      <div className="flex items-center justify-between">
+                        <p style={{ fontSize: 13, color: groupUnread > 0 ? "#5A4A8A" : "#8B7AAD", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1, fontWeight: groupUnread > 0 ? 500 : 400 }}>
+                          {groupLastMsg ?? `${groupMembers ?? "?"} members`}
+                        </p>
+                        {groupUnread > 0 && (
+                          <div style={{ width: 20, height: 20, borderRadius: "50%", background: "linear-gradient(135deg, #6D4EDB, #8B6CE8)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, marginLeft: 6 }}>
+                            <span style={{ fontSize: 10, color: "white", fontWeight: 700 }}>{groupUnread}</span>
+                          </div>
+                        )}
                       </div>
                     </div>
-                    <p style={{ fontSize: 13, color: "#8B7AAD", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                      Group chat
-                    </p>
-                  </div>
-                </button>
-              ))
+                  </button>
+                );
+              })
             ) : (
               <div className="text-center py-8">
                 <p className="text-2xl mb-2">👥</p>
@@ -519,7 +545,7 @@ export default function ChatScreen({ onOpenChat }: ChatScreenProps) {
                 <div>
                   <p style={{ fontSize: 13, fontWeight: 600, color: "#2D1B69" }}>{activePopup.name}</p>
                   <p style={{ fontSize: 11, color: "#8B7AAD" }}>
-                    {activePopup.activity.status === "active" ? "正在进行中" : "计划中"}
+                    {activePopup.activity.status === "active" ? "In Progress" : "Planned"}
                   </p>
                 </div>
               </div>

@@ -27,13 +27,15 @@ export default function Home() {
 
   const [activeTab, setActiveTab] = useState<Tab>("match");
   const [subScreen, setSubScreen] = useState<SubScreen>(null);
+  const [activeChatId, setActiveChatId] = useState<number | string | undefined>(undefined);
 
   const handleTabChange = (tab: Tab) => {
     setActiveTab(tab);
     setSubScreen(null);
   };
 
-  const handleOpenChat = () => {
+  const handleOpenChat = (chatId?: number | string) => {
+    setActiveChatId(chatId);
     setSubScreen("chat-room");
   };
 
@@ -61,7 +63,7 @@ export default function Home() {
       return <LumiWhisperScreen onBack={handleBackFromWhisper} />;
     }
     if (subScreen === "chat-room") {
-      return <ChatRoomScreen onBack={handleBackFromChat} onOpenWhisper={handleOpenWhisper} />;
+      return <ChatRoomScreen onBack={handleBackFromChat} onOpenWhisper={handleOpenWhisper} conversationId={activeChatId} />;
     }
 
     switch (activeTab) {

@@ -631,4 +631,92 @@
     animation: storyRingRotate 3s linear infinite;
     z-index: -1;
   }
+
+  /* ── DUAL-PERSON CHAT BUBBLE SYSTEM ──
+   * bubble-sent-me  = you (purple gradient)
+   * bubble-received = them (teal/cyan)
+   */
+  .bubble-sent-me {
+    background: linear-gradient(135deg, oklch(0.55 0.22 290), oklch(0.48 0.24 290));
+    color: white;
+    border-radius: 20px 20px 5px 20px;
+    padding: 11px 16px;
+    max-width: 72%;
+    font-size: 14px;
+    line-height: 1.55;
+    box-shadow: 0 4px 14px oklch(0.48 0.22 290 / 0.35);
+    position: relative;
+  }
+
+  .bubble-sent-them {
+    background: white;
+    color: oklch(0.22 0.06 290);
+    border-radius: 20px 20px 20px 5px;
+    padding: 11px 16px;
+    max-width: 72%;
+    font-size: 14px;
+    line-height: 1.55;
+    box-shadow: 0 2px 10px oklch(0 0 0 / 0.08);
+    border: 1px solid oklch(0.94 0.03 290);
+  }
+
+  /* ── COMPATIBILITY RING ── */
+  .compat-ring-track {
+    fill: none;
+    stroke: oklch(0.92 0.04 290);
+    stroke-width: 4;
+  }
+  .compat-ring-progress {
+    fill: none;
+    stroke-width: 4;
+    stroke-linecap: round;
+    transition: stroke-dashoffset 800ms cubic-bezier(0.23, 1, 0.32, 1);
+    transform-origin: center;
+    transform: rotate(-90deg);
+  }
+  .compat-ring-enter {
+    animation: compatRingDraw 800ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+  @keyframes compatRingDraw {
+    from { stroke-dashoffset: 138; opacity: 0; }
+  }
+
+  /* Match breakdown row slide-in */
+  .breakdown-row {
+    animation: breakdownSlideIn 220ms cubic-bezier(0.23, 1, 0.32, 1) both;
+  }
+  @keyframes breakdownSlideIn {
+    from { opacity: 0; transform: translateX(-8px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  /* ── NARRATIVE LOADING STEPS ── */
+  .narrative-step {
+    opacity: 0;
+    transform: translateY(6px);
+    animation: narrativeStepIn 350ms cubic-bezier(0.23, 1, 0.32, 1) forwards;
+  }
+  @keyframes narrativeStepIn {
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .narrative-step-done {
+    opacity: 0.45;
+  }
+  .narrative-step-active {
+    opacity: 1;
+    color: oklch(0.38 0.18 290);
+    font-weight: 600;
+  }
+  .narrative-step-pending {
+    opacity: 0.25;
+  }
+
+  /* Dot pulse for active step */
+  .narrative-dot {
+    animation: narrativeDotPulse 1s ease-in-out infinite;
+  }
+  @keyframes narrativeDotPulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.7); }
+  }
 }

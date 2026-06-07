@@ -6,6 +6,7 @@
 import { useState } from "react";
 import { Bell, Bookmark, MapPin, Users, ChevronRight, Loader2 } from "lucide-react";
 import { trpc } from "@/lib/trpc";
+import { mockActivities, mockPlans } from "@/lib/mockData";
 
 const dateItems = [
   { day: 6, label: "Thu" },
@@ -31,8 +32,13 @@ export default function ActivityScreen() {
     },
   });
 
-  const activities = activitiesQuery.data ?? [];
-  const myPlans = myPlansQuery.data ?? [];
+  // Use backend data if available, otherwise fall back to rich mock data for demo
+  const activities = activitiesQuery.data && activitiesQuery.data.length > 0
+    ? activitiesQuery.data
+    : (!activitiesQuery.isLoading ? mockActivities : []);
+  const myPlans = myPlansQuery.data && myPlansQuery.data.length > 0
+    ? myPlansQuery.data
+    : (!myPlansQuery.isLoading ? mockPlans : []);
 
   return (
     <div className="flex flex-col h-full overflow-y-auto" style={{ background: "#FBF8F5" }}>
@@ -310,9 +316,14 @@ export default function ActivityScreen() {
 
                     {/* Bottom row */}
                     <div className="flex items-center justify-between mt-auto">
-                      <div className="flex items-center gap-1 text-xs" style={{ color: "#8B7AAD" }}>
-                        <Users size={12} />
-                        <span>{activity.participantCount} interested</span>
+                      <div className="flex items-center gap-1.5">
+                        {(activity as any).creatorAvatar ? (
+                          <img src={(activity as any).creatorAvatar} alt="" style={{ width: 18, height: 18, borderRadius: "50%", objectFit: "cover", border: "1.5px solid white" }} />
+                        ) : null}
+                        <div className="flex items-center gap-1 text-xs" style={{ color: "#8B7AAD" }}>
+                          <Users size={12} />
+                          <span>{activity.participantCount ?? (activity as any).interested ?? 0} interested</span>
+                        </div>
                       </div>
                       <button
                         onClick={() => joinActivity.mutate({ activityId: activity.id, status: "interested" })}

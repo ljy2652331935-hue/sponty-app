@@ -150,47 +150,83 @@ export const activityRouter = router({
       // Get all available activities and filter by intent criteria
       const allActivities = await db.getActivities(50, 0);
 
-      // Simple matching logic: filter by time and activity keywords
-      const matched = allActivities.filter((activity) => {
-        let score = 0;
-
-        // Time matching
-        if (parsedTime && activity.time) {
-          const timeLower = parsedTime.toLowerCase();
-          const actTimeLower = activity.time.toLowerCase();
-          if (actTimeLower.includes(timeLower) || timeLower.includes(actTimeLower)) {
-            score += 2;
-          }
-        }
-
-        // Activity/tag matching
-        if (parsedActivity && activity.tags) {
-          const activityKeywords = parsedActivity.toLowerCase().split(/[,\s]+/);
-          const activityTags = (activity.tags as string[]).map((t) => t.toLowerCase());
-          for (const keyword of activityKeywords) {
-            if (activityTags.some((tag) => tag.includes(keyword) || keyword.includes(tag))) {
-              score += 2;
-            }
-          }
-        }
-
-        // Vibe matching
+      // Scoring logic — returns breakdown per activity (mirrors London Planner MatchBreakdown)
+      const scoreActivity = (activity: typeof allActivities[0]) => {
+        // Vibe match (0–25): compare parsedVibe with activity.vibe
+        let vibeScore = 0;
         if (parsedVibe && activity.vibe) {
           const vibeLower = parsedVibe.toLowerCase();
           const actVibeLower = activity.vibe.toLowerCase();
           if (actVibeLower.includes(vibeLower) || vibeLower.includes(actVibeLower)) {
-            score += 1;
+            vibeScore = 25;
+          } else {
+            // Partial match — share at least one word
+            const vibeWords = vibeLower.split(/\s+/);
+            const actVibeWords = actVibeLower.split(/\s+/);
+            if (vibeWords.some((w) => actVibeWords.includes(w))) vibeScore = 12;
           }
+        } else {
+          vibeScore = 10; // neutral when no vibe specified
         }
 
-        return score > 0;
-      });
+        // Interest match (0–35): keyword overlap between parsedActivity and tags
+        let interestScore = 0;
+        if (parsedActivity && activity.tags) {
+          const activityKeywords = parsedActivity.toLowerCase().split(/[,\s]+/).filter(Boolean);
+          const activityTags = (activity.tags as string[]).map((t) => t.toLowerCase());
+          let hits = 0;
+          for (const keyword of activityKeywords) {
+            if (activityTags.some((tag) => tag.includes(keyword) || keyword.includes(tag))) hits++;
+          }
+          interestScore = Math.min(35, hits * 12);
+        } else {
+          interestScore = 15; // neutral
+        }
 
-      // Attach participant counts
+        // Time match (0–25): time string overlap
+        let timeScore = 0;
+        if (parsedTime && activity.time) {
+          const timeLower = parsedTime.toLowerCase();
+          const actTimeLower = activity.time.toLowerCase();
+          if (actTimeLower.includes(timeLower) || timeLower.includes(actTimeLower)) {
+            timeScore = 25;
+          } else {
+            timeScore = 8; // partial
+          }
+        } else {
+          timeScore = 15; // neutral
+        }
+
+        // Popularity bonus (0–15): based on participant count (fetched later)
+        const popularityScore = 0; // filled in after participant count fetch
+
+        const rawTotal = vibeScore + interestScore + timeScore;
+        return { vibeScore, interestScore, timeScore, popularityScore, rawTotal };
+      };
+
+      const scoredActivities = allActivities
+        .map((activity) => ({ activity, scores: scoreActivity(activity) }))
+        .filter(({ scores }) => scores.rawTotal > 10) // minimum threshold
+        .sort((a, b) => b.scores.rawTotal - a.scores.rawTotal);
+
+      // Attach participant counts + scores
       const withCounts = await Promise.all(
-        matched.map(async (activity) => {
+        scoredActivities.map(async ({ activity, scores }) => {
           const count = await db.getActivityParticipantCount(activity.id);
-          return { ...activity, participantCount: count };
+          // Popularity bonus: 0-15 based on participant count
+          const popularityScore = Math.min(15, count * 3);
+          const totalScore = Math.min(100, scores.rawTotal + popularityScore);
+          return {
+            ...activity,
+            participantCount: count,
+            matchScore: {
+              vibe: scores.vibeScore,
+              interest: scores.interestScore,
+              time: scores.timeScore,
+              popularity: popularityScore,
+              total: totalScore,
+            },
+          };
         })
       );
 

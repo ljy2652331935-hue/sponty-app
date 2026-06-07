@@ -78,3 +78,19 @@
 - [x] Rewrite lumi.ts routes to call external Pixie API instead of invokeLLM
 - [x] Add PIXIE_API_URL environment variable
 - [x] Update tests for new Pixie API integration
+
+## London Planner Design Upgrades
+- [x] Shake 结果页加入 Compatibility Ring（56×56pt 圆形进度环，含 Vibe/Interest/Distance 三维，点击展开 Match Breakdown）
+- [x] 双人颜色系统：ChatRoom 气泡改为紫色(自己)/青蓝色(对方)，Ask Lumi 面板 vibe 分析用双色标注
+- [x] Shake 等待页叙事化：3 步错落出现的进度文字（Reading vibe → Finding match → Lumi is thinking），替换单纯 spinner
+
+## Demo Data & Chat Room Fixes
+- [x] Convert all Chinese text to English throughout the app
+- [x] Demo data system: mockChats, mockFriends, mockGroups, mockChatRoomMessages
+- [x] Chat list always uses mockChats (bypasses API for demo)
+- [x] ChatRoom demo mode: conversationId === "demo" shows mock conversation
+- [x] Fix TypeScript error: reactions type inference (cast as Array<{emoji, count}>)
+- [x] Fix header avatar/name swap: Lucy (self, left) with AVATARS.jiayi, Pat (right) with AVATARS.ethan
+- [x] Fix self-message avatar: use AVATARS.jiayi (Lucy) instead of AVATARS.ethan
+- [x] Update chat list demo entry: name "Pat" with AVATARS.ethan
+- [x] Rewrite mockChatRoomMessages to Pat/Lucy coffee date scenario

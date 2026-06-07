@@ -15,11 +15,11 @@ const LUMI_AVATAR = "/manus-storage/lumi-body-white_e364ecfc.png";
 
 // ── Quick action data ──
 const QUICK_ACTIONS = [
-  { emoji: "🌧️", label: "我有点焦虑" },
-  { emoji: "🪐", label: "好无聊啊" },
-  { emoji: "💬", label: "救救我的聊天" },
-  { emoji: "👥", label: "想认识点新人" },
-  { emoji: "💜", label: "夸我两句" },
+  { emoji: "🌧️", label: "I'm feeling anxious" },
+  { emoji: "🪐", label: "I'm so bored" },
+  { emoji: "💬", label: "Save my chat" },
+  { emoji: "👥", label: "Meet new people" },
+  { emoji: "💜", label: "Compliment me" },
 ];
 
 export default function PixieScreen() {
@@ -195,9 +195,9 @@ export default function PixieScreen() {
               }}
             >
               <p className="text-center leading-relaxed" style={{ color: "#2D1B69", fontSize: 15 }}>
-                嘿！<br />
-                今天想吐槽，想被哄，<br />
-                还是想让我把你从内耗里拖出来？
+                Hey there! 😋<br />
+                Want to vent, get some love,<br />
+                or let me pull you out of the spiral?
               </p>
             </div>
 

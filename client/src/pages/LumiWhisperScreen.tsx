@@ -145,11 +145,11 @@ export default function LumiWhisperScreen({ onBack, conversationId }: LumiWhispe
             <span className="text-xs">👤</span>
           </div>
           <div>
-            <div className="bubble-received" style={{ fontSize: 13 }}>你上次说的那家咖啡店好好喝！</div>
+            <div className="bubble-received" style={{ fontSize: 13 }}>That coffee place you mentioned last time was amazing! ☕</div>
           </div>
         </div>
         <div className="flex justify-end mb-3">
-          <div className="bubble-sent" style={{ fontSize: 13 }}>对！环境也很chill 🤤</div>
+          <div className="bubble-sent" style={{ fontSize: 13 }}>Right! The vibe there is so chill 🤤</div>
         </div>
       </div>
 
